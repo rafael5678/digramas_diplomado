@@ -117,7 +117,7 @@
         <button id="btn-cierre" type="button"><strong>Cerrar teleconsulta</strong><span>El episodio queda cerrado.</span></button>
         <button id="btn-receta" type="button"><strong>Firmar receta</strong><span>La receta queda firmada y sale hacia farmacia por el outbox.</span></button>
         <button id="btn-historial" type="button"><strong>Consultar historial</strong><span>Lee la historia del legado, o la última copia si el legado no responde.</span></button>
-        <button id="btn-sync" type="button"><strong>Sincronizar cola</strong><span>El mismo lote del centro se guarda una vez. El cupo y la receta se confirman en el servidor.</span></button>
+        <button id="btn-sync" type="button"><strong>Sincronizar cola</strong><span>Envía una nota del episodio tomada sin conexión. Repetir el mismo lote responde 200 con la misma respuesta.</span></button>
       </div>
     </section>
 
@@ -135,7 +135,8 @@
         "Content-Type": "application/json",
         "X-Actor": valor("actor"),
         "X-Rol": valor("rol"),
-        "X-Centro": valor("centro")
+        "X-Centro": valor("centro"),
+        "X-Red": "red-andina"
       };
     }
 
@@ -191,8 +192,12 @@
 
     document.getElementById("btn-sync").onclick = () => {
       const headers = cabeceras();
-      headers["Idempotency-Key"] = "lote-" + valor("centro");
-      llamar("btn-sync", "Sincronizando cola…", "/api/sync", { method: "POST", headers, body: "{}" });
+      headers["Idempotency-Key"] = "lote-" + valor("centro") + "-" + valor("episodio");
+      const lote = { cambios: [{
+        agregadoId: valor("episodio"), tipoRecurso: "NOTA_CLINICA", campo: "notas",
+        valor: "Nota tomada sin conexión", versionBase: 0, selladoEn: "2026-11-28T10:00:00Z"
+      }] };
+      llamar("btn-sync", "Sincronizando cola…", "/api/sync", { method: "POST", headers, body: JSON.stringify(lote) });
     };
   </script>
 </body>

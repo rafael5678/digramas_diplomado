@@ -9,6 +9,8 @@
     <version>1.0.0</version>
   </parent>
   <artifactId>redsalud-reportes</artifactId>
+  <!-- Módulo REPORTES (RF-10): cifras calculadas a partir de eventos.
+       Depende de redsalud-comun para los eventos; nunca de otro módulo de negocio. -->
   <dependencies>
     <dependency>
       <groupId>com.redsalud.andina</groupId>

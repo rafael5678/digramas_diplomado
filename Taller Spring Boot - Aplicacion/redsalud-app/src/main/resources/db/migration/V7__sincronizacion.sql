@@ -1,3 +1,6 @@
+-- Flyway V7 · Módulo SINCRONIZACIÓN y OUTBOX de Teleconsulta.
+-- sincronizacion.llave: la Idempotency-Key (PRIMARY KEY) y la respuesta que se devuelve igual en cada reintento.
+-- teleconsulta.outbox: visitas sincronizadas pendientes de salir a la cola; evento_id permite descartar repetidos.
 CREATE SCHEMA IF NOT EXISTS sincronizacion;
 
 CREATE TABLE sincronizacion.llave (

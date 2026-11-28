@@ -9,6 +9,8 @@
     <version>1.0.0</version>
   </parent>
   <artifactId>redsalud-receta</artifactId>
+  <!-- Módulo RECETA (RF-05): receta firmada y su outbox hacia farmacia.
+       Depende de redsalud-comun para los eventos; nunca de otro módulo de negocio. -->
   <dependencies>
     <dependency>
       <groupId>com.redsalud.andina</groupId>

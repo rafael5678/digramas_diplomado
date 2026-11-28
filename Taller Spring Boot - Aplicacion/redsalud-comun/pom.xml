@@ -9,6 +9,7 @@
     <version>1.0.0</version>
   </parent>
   <artifactId>redsalud-comun</artifactId>
+  <!-- Módulo COMUN: solo records de Java (eventos y Actor) que comparten los módulos. No depende de Spring. -->
   <dependencies>
 
   </dependencies>

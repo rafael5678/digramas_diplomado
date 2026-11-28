@@ -1,16 +1,24 @@
+# Configuración de la aplicación (un solo proceso con los nueve módulos).
 spring:
   datasource:
+    # H2 en memoria imitando a PostgreSQL. En el despliegue real: Aurora PostgreSQL en una sola región (residencia de datos).
     url: jdbc:h2:mem:redsalud;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver
     username: sa
     password:
   jpa:
-    open-in-view: false
+    open-in-view: false   # La sesión de base de datos no queda abierta durante toda la petición HTTP.
     hibernate:
-      ddl-auto: validate
+      ddl-auto: validate  # Hibernate NO crea tablas: solo comprueba que coinciden con las entidades.
   flyway:
-    enabled: true
+    enabled: true         # Las tablas las crean las migraciones de db/migration (V1 a V9), en orden.
 
 redsalud:
+  red:
+    id: red-andina        # Red de este despliegue: el GESTOR_RED debe enviar X-Red con este valor (AC-03).
   outbox:
-    pausa: 5000
+    pausa: 5000           # Cada cuántos milisegundos corre el despacho del outbox de Receta (5 segundos).
+  sincronizacion:
+    publicacion:
+      pausa-ms: 5000      # Cada cuánto la tarea programada publica el outbox de Sincronización.
+      lote: 100           # Cuántos eventos revisa por pasada.

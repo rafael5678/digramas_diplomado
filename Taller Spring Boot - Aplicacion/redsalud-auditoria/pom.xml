@@ -9,6 +9,8 @@
     <version>1.0.0</version>
   </parent>
   <artifactId>redsalud-auditoria</artifactId>
+  <!-- Módulo AUDITORÍA (RF-08): escucha los eventos de acceso clínico y de conflicto.
+       Depende de redsalud-comun para los eventos; nunca de otro módulo de negocio. -->
   <dependencies>
     <dependency>
       <groupId>com.redsalud.andina</groupId>

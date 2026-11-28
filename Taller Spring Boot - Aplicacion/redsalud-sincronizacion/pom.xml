@@ -9,6 +9,9 @@
     <version>1.0.0</version>
   </parent>
   <artifactId>redsalud-sincronizacion</artifactId>
+  <!-- Módulo SINCRONIZACIÓN (RF-09): lotes offline idempotentes, conflictos y outbox programado.
+       Capas: dominio (Java puro) → aplicación (casos de uso y puertos) → infraestructura (Spring, JPA, Jackson).
+       Depende de redsalud-comun para los eventos; nunca de otro módulo de negocio. Ver docs/SPEC-sincronizacion.md. -->
   <dependencies>
     <dependency>
       <groupId>com.redsalud.andina</groupId>
@@ -25,6 +28,17 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-data-jpa</artifactId>
+    </dependency>
+    <!-- Jackson: serializa los eventos del outbox. Solo lo usa la infraestructura. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-json</artifactId>
+    </dependency>
+    <!-- Pruebas unitarias del dominio y de los casos de uso (sin Spring ni base de datos). -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
     </dependency>
   </dependencies>
 </project>

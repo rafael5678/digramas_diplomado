@@ -6,12 +6,18 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
+/**
+ * Entidad JPA: tabla {@code teleconsulta.episodio}.
+ *
+ * <p>Su PRIMARY KEY es el id que genera el centro: es la "restricción única" del diagrama de la Sesión 3.
+ * Dos inserts del mismo episodio nunca producen dos filas.</p>
+ */
 @Entity
 @Table(schema = "teleconsulta", name = "episodio")
 public class Episodio {
 
     @Id
-    private String id;
+    private String id; // Generado en el centro (estable entre reintentos).
 
     @Column(name = "cupo_id", nullable = false)
     private String cupoId;
@@ -20,9 +26,10 @@ public class Episodio {
     private boolean cerrado;
 
     @Version
-    private long version;
+    private long version; // Bloqueo optimista.
 
     protected Episodio() {
+        // Requerido por JPA.
     }
 
     public Episodio(String id, String cupoId) {
@@ -40,5 +47,9 @@ public class Episodio {
 
     public String getCupoId() {
         return cupoId;
+    }
+
+    public String getId() {
+        return id;
     }
 }

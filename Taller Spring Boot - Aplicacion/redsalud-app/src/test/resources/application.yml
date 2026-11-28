@@ -1,3 +1,8 @@
+# En las pruebas el despacho del outbox corre cada hora: así no compite con las pruebas,
+# que lo llaman a mano en el momento exacto.
 redsalud:
   outbox:
     pausa: 3600000
+  sincronizacion:
+    publicacion:
+      pausa-ms: 3600000   # Igual para el outbox de Sincronización (PublicacionProgramadaTest prueba el horario real).
