@@ -2,11 +2,17 @@ package com.redsalud.andina.entrada;
 
 import com.redsalud.andina.acceso.application.AccesoService;
 import com.redsalud.andina.comun.Actor;
+import java.util.List;
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 /**
- * Lee las cuatro cabeceras de identidad en un solo lugar. Si faltan o el rol no existe, Acceso responde 403
- * y audita el intento (antes, si faltaba una cabecera, Spring respondía 400 sin dejar rastro).
+ * Resuelve la identidad del actor desde el JWT validado (producción / Cognito) cuando existe
+ * {@link JwtAuthenticationToken} en el {@link SecurityContextHolder}; en modo local/pruebas sin JWT
+ * lee las cabeceras {@code X-Actor}, {@code X-Rol}, {@code X-Centro} y {@code X-Red}.
  */
 final class Identidad {
 
@@ -19,7 +25,28 @@ final class Identidad {
     }
 
     static Actor de(AccesoService acceso, HttpHeaders cabeceras) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth instanceof JwtAuthenticationToken jwtAuth) {
+            Jwt jwt = jwtAuth.getToken();
+            String actorId = jwt.getSubject();
+            String rol = primerRol(jwt);
+            String centro = jwt.getClaimAsString("custom:centro");
+            String red = jwt.getClaimAsString("custom:red");
+            return acceso.resolver(actorId, rol, centro, red);
+        }
         return acceso.resolver(cabeceras.getFirst(ACTOR), cabeceras.getFirst(ROL), cabeceras.getFirst(CENTRO),
                 cabeceras.getFirst(RED));
+    }
+
+    private static String primerRol(Jwt jwt) {
+        String customRol = jwt.getClaimAsString("custom:rol");
+        if (customRol != null && !customRol.isBlank()) {
+            return customRol;
+        }
+        List<String> grupos = jwt.getClaimAsStringList("cognito:groups");
+        if (grupos != null && !grupos.isEmpty()) {
+            return grupos.getFirst();
+        }
+        return null;
     }
 }

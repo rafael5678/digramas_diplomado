@@ -81,7 +81,28 @@
   </header>
   <main>
     <section>
-      <h2>Quién entra</h2>
+      <h2>Iniciar sesión (JWT)</h2>
+      <div class="grid">
+        <div>
+          <label for="login-user">Usuario</label>
+          <input id="login-user" value="medico-centro-3">
+        </div>
+        <div>
+          <label for="login-pass">Contraseña</label>
+          <input id="login-pass" type="password" value="RedSalud2026!">
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button id="btn-login" type="button" style="width:100%;text-align:center;">
+            <strong>Iniciar sesión</strong>
+            <span>Genera Bearer JWT</span>
+          </button>
+        </div>
+      </div>
+      <p id="estado-jwt" style="margin:10px 0 0;font-size:0.85rem;color:var(--muted);">Sin token JWT activo (usuarios: medico-centro-3, esp-1, gestor-1, auditor-1, pac-1 · clave: RedSalud2026!)</p>
+    </section>
+
+    <section>
+      <h2>Parámetros de operación</h2>
       <div class="grid">
         <div>
           <label for="actor">Actor</label>
@@ -128,17 +149,53 @@
   </main>
   <script>
     const salida = document.getElementById("salida");
+    const estadoJwt = document.getElementById("estado-jwt");
     const valor = (id) => document.getElementById(id).value.trim();
+    let tokenJwt = "";
 
     function cabeceras() {
-      return {
+      const h = {
         "Content-Type": "application/json",
         "X-Actor": valor("actor"),
         "X-Rol": valor("rol"),
         "X-Centro": valor("centro"),
         "X-Red": "red-andina"
       };
+      if (tokenJwt) {
+        h["Authorization"] = "Bearer " + tokenJwt;
+      }
+      return h;
     }
+
+    document.getElementById("btn-login").onclick = async () => {
+      salida.className = "";
+      salida.textContent = "Autenticando usuario…";
+      try {
+        const res = await fetch("/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: valor("login-user"), password: valor("login-pass") })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          tokenJwt = "";
+          estadoJwt.textContent = "Autenticación fallida.";
+          salida.className = "mal";
+          salida.textContent = res.status + "\n\n" + JSON.stringify(data, null, 2);
+          return;
+        }
+        tokenJwt = data.accessToken;
+        document.getElementById("actor").value = data.sub;
+        document.getElementById("rol").value = data.rol;
+        document.getElementById("centro").value = data.centro || "";
+        estadoJwt.textContent = "JWT activo para " + data.sub + " (" + data.rol + ")";
+        salida.className = "ok";
+        salida.textContent = "200 OK · Token JWT listo para copiar en Postman:\n\n" + tokenJwt;
+      } catch (e) {
+        salida.className = "mal";
+        salida.textContent = "Error al autenticar: " + e;
+      }
+    };
 
     async function llamar(boton, texto, url, opciones) {
       const botones = document.querySelectorAll("button");

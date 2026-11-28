@@ -14,6 +14,8 @@ spring:
     enabled: true         # Las tablas las crean las migraciones de db/migration (V1 a V9), en orden.
 
 redsalud:
+  seguridad:
+    modo: cabeceras       # En desarrollo/H2 lee cabeceras X-*; en producción (perfil prod) exige JWT firmado.
   red:
     id: red-andina        # Red de este despliegue: el GESTOR_RED debe enviar X-Red con este valor (AC-03).
   outbox:
