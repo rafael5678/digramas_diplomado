@@ -9,6 +9,8 @@ import com.redsalud.andina.receta.application.RecetaService;
 import com.redsalud.andina.sincronizacion.application.SincronizacionService;
 import com.redsalud.andina.sincronizacion.persistence.LlaveGuardada;
 import com.redsalud.andina.teleconsulta.application.TeleconsultaService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.http.ResponseEntity;
@@ -73,7 +75,7 @@ public class EntradaApi {
     @PostMapping("/sync")
     @Transactional
     public ResponseEntity<String> sincronizar(@RequestHeader("Idempotency-Key") String clave,
-                                              @RequestBody(required = false) String cuerpo) {
+                                              @RequestBody(required = false) JsonNode cuerpo) {
         Optional<LlaveGuardada> previa = sincronizacion.buscar(clave);
         if (previa.isPresent()) {
             return ResponseEntity.ok(previa.get().getRespuesta());
@@ -91,23 +93,16 @@ public class EntradaApi {
             cupoId = "sin-cupo";
         }
         teleconsulta.registrar(episodioId, cupoId);
-        String respuesta = "{\"episodioId\":\"" + episodioId + "\",\"estado\":\"sincronizado\"}";
+        String respuesta = JsonNodeFactory.instance.objectNode()
+                .put("episodioId", episodioId)
+                .put("estado", "sincronizado")
+                .toString();
         sincronizacion.guardar(clave, 201, respuesta);
         return ResponseEntity.status(201).body(respuesta);
     }
 
-    private String campo(String json, String nombre) {
-        if (json == null) {
-            return "";
-        }
-        String marca = "\"" + nombre + "\":\"";
-        int inicio = json.indexOf(marca);
-        if (inicio < 0) {
-            return "";
-        }
-        int desde = inicio + marca.length();
-        int hasta = json.indexOf('"', desde);
-        return hasta < 0 ? "" : json.substring(desde, hasta);
+    private String campo(JsonNode cuerpo, String nombre) {
+        return cuerpo == null ? "" : cuerpo.path(nombre).asText("");
     }
 
     @GetMapping("/historial/{pacienteId}")

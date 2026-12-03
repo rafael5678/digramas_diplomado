@@ -10,6 +10,7 @@ import com.redsalud.andina.receta.application.DespachoOutbox;
 import com.redsalud.andina.teleconsulta.application.ConsumidorVisitas;
 import com.redsalud.andina.teleconsulta.application.DespachoVisitas;
 import com.redsalud.andina.teleconsulta.persistence.EpisodioRepositorio;
+import com.redsalud.andina.seguridad.JwtService;
 import org.springframework.web.client.HttpClientErrorException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,6 +51,9 @@ class EsqueletoTest {
 
     @Autowired
     ConsumidorVisitas consumidor;
+
+    @Autowired
+    JwtService jwt;
 
     @Test
     void reservarUnCupoPasaLaInterconsultaAAgendada() {
@@ -94,6 +98,27 @@ class EsqueletoTest {
     }
 
     @Test
+    void dosEnviosSimultaneosCompartenElResultado() throws Exception {
+        var inicio = new java.util.concurrent.CyclicBarrier(2);
+        java.util.concurrent.Callable<ResponseEntity<String>> enviarLote = () -> {
+            HttpHeaders cabeceras = headers();
+            cabeceras.set("Idempotency-Key", "visita-simultanea");
+            inicio.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            return new RestTemplate().exchange("http://localhost:" + puerto + "/api/sync",
+                    HttpMethod.POST, new HttpEntity<>("{}", cabeceras), String.class);
+        };
+        try (var ejecutor = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var primero = ejecutor.submit(enviarLote);
+            var segundo = ejecutor.submit(enviarLote);
+            var a = primero.get(15, java.util.concurrent.TimeUnit.SECONDS);
+            var b = segundo.get(15, java.util.concurrent.TimeUnit.SECONDS);
+            assertThat(java.util.List.of(a.getStatusCode().value(), b.getStatusCode().value()))
+                    .containsExactlyInAnyOrder(201, 200);
+            assertThat(a.getBody()).isEqualTo(b.getBody());
+        }
+    }
+
+    @Test
     void unEpisodioRepetidoGuardaLosDosValoresEnAuditoria() {
         enviar("visita-1", "{\"episodioId\":\"ep-visita\",\"cupoId\":\"c-1\"}");
         enviar("visita-2", "{\"episodioId\":\"ep-visita\",\"cupoId\":\"c-2\"}");
@@ -108,7 +133,7 @@ class EsqueletoTest {
         RestTemplate http = new RestTemplate();
         String url = "http://localhost:" + puerto + "/api/sync";
         try {
-            http.exchange(url, HttpMethod.POST, new HttpEntity<>("{\"tipo\":\"receta\"}", headers), String.class);
+            http.exchange(url, HttpMethod.POST, new HttpEntity<>("{\"tipo\": \"receta\"}", headers), String.class);
         } catch (HttpClientErrorException ex) {
             assertThat(ex.getStatusCode().value()).isEqualTo(409);
             assertThat(ex.getResponseBodyAsString()).contains("se confirman en el servidor");
@@ -134,6 +159,7 @@ class EsqueletoTest {
 
     private HttpHeaders headers() {
         HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(jwt.emitir("medico-1", "MEDICO_RURAL", "centro-3"));
         headers.set("X-Actor", "medico-1");
         headers.set("X-Rol", "MEDICO_RURAL");
         headers.set("X-Centro", "centro-3");

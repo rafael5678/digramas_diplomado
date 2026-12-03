@@ -15,11 +15,13 @@ public class SincronizacionService {
         this.llaves = llaves;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Optional<LlaveGuardada> buscar(String clave) {
         if (clave == null || clave.isBlank()) {
             throw new IllegalArgumentException("falta la llave de idempotencia");
         }
+        // La fila existe incluso antes de recibir la clave por primera vez.
+        llaves.bloquear(Math.floorMod(clave.hashCode(), 64));
         return llaves.findById(clave);
     }
 

@@ -14,3 +14,6 @@ spring:
 redsalud:
   outbox:
     pausa: 5000
+  seguridad:
+    jwt-secret: "cambia-esta-clave-local-de-32-caracteres-minimo"
+    token-lifetime: PT30M

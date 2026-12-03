@@ -1,3 +1,6 @@
 redsalud:
   outbox:
     pausa: 3600000
+  seguridad:
+    jwt-secret: "cambia-esta-clave-local-de-32-caracteres-minimo"
+    token-lifetime: PT30M
