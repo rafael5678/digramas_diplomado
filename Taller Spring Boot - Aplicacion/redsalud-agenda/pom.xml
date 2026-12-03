@@ -9,6 +9,8 @@
     <version>1.0.0</version>
   </parent>
   <artifactId>redsalud-agenda</artifactId>
+  <!-- Módulo AGENDA (RF-02): cupos de los especialistas. Usa JPA para su tabla y spring-tx para @Transactional.
+       Depende de redsalud-comun para los eventos; nunca de otro módulo de negocio. -->
   <dependencies>
     <dependency>
       <groupId>com.redsalud.andina</groupId>

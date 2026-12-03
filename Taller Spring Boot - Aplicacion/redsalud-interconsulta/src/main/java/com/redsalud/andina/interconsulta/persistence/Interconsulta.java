@@ -6,6 +6,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
+/** Entidad JPA: tabla {@code interconsulta.interconsulta}, esquema propio del módulo. */
 @Entity
 @Table(schema = "interconsulta", name = "interconsulta")
 public class Interconsulta {
@@ -14,15 +15,16 @@ public class Interconsulta {
     private String id;
 
     @Column(nullable = false)
-    private String estado;
+    private String estado; // SOLICITADA, AGENDADA, ATENDIDA o CERRADA (RF-07).
 
     @Column(name = "cupo_id")
-    private String cupoId;
+    private String cupoId; // Referencia al cupo por id, NO una relación JPA: el cupo es de otro módulo.
 
     @Version
-    private long version;
+    private long version; // Bloqueo optimista: dos eventos que cambian la misma fila no se pisan.
 
     protected Interconsulta() {
+        // Requerido por JPA.
     }
 
     public Interconsulta(String id, String estado) {
@@ -30,6 +32,7 @@ public class Interconsulta {
         this.estado = estado;
     }
 
+    /** Cambia el estado y recuerda a qué cupo quedó asociada. */
     public void marcar(String estado, String cupoId) {
         this.estado = estado;
         this.cupoId = cupoId;

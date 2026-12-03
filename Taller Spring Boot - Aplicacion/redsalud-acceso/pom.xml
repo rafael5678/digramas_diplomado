@@ -9,6 +9,9 @@
     <version>1.0.0</version>
   </parent>
   <artifactId>redsalud-acceso</artifactId>
+  <!-- Módulo ACCESO (RF-01): identifica al actor y decide qué puede hacer (RBAC + ABAC, docs/SPEC-acceso.md).
+       La política es Java puro; solo AccesoService usa spring-context (@Service y el bus de eventos).
+       Depende de redsalud-comun para los eventos; nunca de otro módulo de negocio. -->
   <dependencies>
     <dependency>
       <groupId>com.redsalud.andina</groupId>
@@ -17,6 +20,12 @@
     <dependency>
       <groupId>org.springframework</groupId>
       <artifactId>spring-context</artifactId>
+    </dependency>
+    <!-- Pruebas unitarias de la política (recorren la tabla de roles completa). -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
     </dependency>
   </dependencies>
 </project>

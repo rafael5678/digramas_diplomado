@@ -9,6 +9,8 @@
     <version>1.0.0</version>
   </parent>
   <artifactId>redsalud-teleconsulta</artifactId>
+  <!-- Módulo TELECONSULTA (RF-03/04): episodios y el consumidor idempotente de los cambios sincronizados.
+       Depende de redsalud-comun para los eventos; nunca de otro módulo de negocio. -->
   <dependencies>
     <dependency>
       <groupId>com.redsalud.andina</groupId>

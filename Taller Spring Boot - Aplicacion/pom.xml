@@ -3,6 +3,12 @@
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
+  <!--
+    POM PADRE del monolito modular. packaging=pom: no produce código, solo agrupa los módulos.
+    Cada módulo de negocio es un proyecto Maven aparte (su propio JAR); redsalud-app los junta en un
+    solo Spring Boot. Separar en módulos Maven hace que un módulo NO pueda usar a otro si no lo declara
+    como dependencia: la frontera la vigila el compilador (y además FronterasTest con ArchUnit).
+  -->
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
@@ -14,6 +20,7 @@
   <version>1.0.0</version>
   <packaging>pom</packaging>
   <name>RedSalud Andina</name>
+  <!-- Orden de construcción: primero comun (eventos compartidos), al final app (la que arranca). -->
   <modules>
     <module>redsalud-comun</module>
     <module>redsalud-acceso</module>
@@ -28,8 +35,9 @@
     <module>redsalud-app</module>
   </modules>
   <properties>
-    <java.version>21</java.version>
+    <java.version>21</java.version> <!-- Java 21: hilos virtuales usados en ProteccionLegado. -->
   </properties>
+  <!-- Versión única de redsalud-comun para que todos los módulos usen la misma. -->
   <dependencyManagement>
     <dependencies>
       <dependency>

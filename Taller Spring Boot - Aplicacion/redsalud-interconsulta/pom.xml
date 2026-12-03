@@ -9,6 +9,8 @@
     <version>1.0.0</version>
   </parent>
   <artifactId>redsalud-interconsulta</artifactId>
+  <!-- Módulo INTERCONSULTA (RF-07): estados de la interconsulta, avanzados por eventos.
+       Depende de redsalud-comun para los eventos; nunca de otro módulo de negocio. -->
   <dependencies>
     <dependency>
       <groupId>com.redsalud.andina</groupId>
