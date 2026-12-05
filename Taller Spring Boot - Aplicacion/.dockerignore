@@ -1,0 +1,11 @@
+target/
+**/target/
+.git/
+.gitignore
+.mvn/
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
