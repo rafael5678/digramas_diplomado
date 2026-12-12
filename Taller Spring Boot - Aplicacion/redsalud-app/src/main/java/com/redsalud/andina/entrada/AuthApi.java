@@ -54,16 +54,22 @@ public class AuthApi {
 
     @PostMapping("/login")
     public ResponseEntity<Map<String, Object>> login(@RequestBody(required = false) LoginRequest req) throws Exception {
+        // Se valida explícitamente el cuerpo para devolver un 401 claro al cliente
+        // en lugar de delegar el error a la deserialización de Spring.
         if (req == null || req.username() == null || req.password() == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "usuario y contraseña requeridos"));
         }
         UsuarioDemo u = usuarios.get(req.username().trim());
+        // BCrypt compara la contraseña recibida con el hash; nunca se almacena
+        // ni se devuelve la contraseña en texto plano.
         if (u == null || !encoder.matches(req.password(), u.passwordHash())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "credenciales inválidas"));
         }
         String jwt = firmar(u);
+        // El token se entrega como Bearer: el cliente lo enviará en
+        // Authorization en cada endpoint protegido.
         return ResponseEntity.ok(Map.of(
                 "accessToken", jwt,
                 "tokenType", "Bearer",
@@ -84,6 +90,8 @@ public class AuthApi {
     }
 
     private String firmar(UsuarioDemo u) throws Exception {
+        // Las claims contienen únicamente identidad y atributos necesarios para
+        // autorización; la firma RS256 permite verificarlas sin compartir la clave privada.
         Instant ahora = Instant.now();
         JWTClaimsSet claims = new JWTClaimsSet.Builder()
                 .subject(u.username())

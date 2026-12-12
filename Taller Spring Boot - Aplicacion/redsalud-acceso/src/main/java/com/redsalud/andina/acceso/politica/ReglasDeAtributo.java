@@ -5,6 +5,8 @@ import java.util.Optional;
 /**
  * ABAC · La segunda condición: además de tener el permiso, el atributo del solicitante debe calzar con el del
  * recurso. Cada regla es una función pura que devuelve el motivo de la negación, o vacío si se cumple.
+ * Estas reglas complementan la matriz RBAC: un rol permitido todavía puede
+ * quedar limitado al centro, paciente, especialista o red del recurso.
  */
 final class ReglasDeAtributo {
 

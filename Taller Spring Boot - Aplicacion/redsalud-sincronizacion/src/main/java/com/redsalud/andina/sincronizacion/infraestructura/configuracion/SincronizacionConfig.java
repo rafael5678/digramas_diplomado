@@ -21,6 +21,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Ensambla el módulo: aquí, y solo aquí, se conectan los casos de uso con sus adaptadores (inyección de
  * dependencias). El dominio y la aplicación no saben que Spring existe.
+ * Conecta los puertos de aplicación con adaptadores JPA y mensajería sin
+ * contaminar el dominio con Spring o SQL.
  */
 @Configuration
 public class SincronizacionConfig {

@@ -16,6 +16,8 @@ import java.util.stream.Collectors;
 public record Huella(String hex) {
 
     public Huella {
+        // La huella debe ser un SHA-256 hexadecimal para poder comparar
+        // de forma determinista el contenido de un lote reenviado.
         if (hex == null || !hex.matches("[0-9a-f]{64}")) {
             throw new IllegalArgumentException("la huella debe ser un SHA-256 en hexadecimal");
         }
@@ -26,6 +28,8 @@ public record Huella(String hex) {
      * compara) ni el actor (otro usuario del mismo centro puede reenviar el mismo lote).
      */
     public static Huella de(LoteSincronizacion lote) {
+        // Se construye una representación canónica: mismo centro y mismos
+        // cambios producen siempre la misma huella, sin depender del formato JSON.
         String canonico = lote.centroId() + "\n" + lote.cambios().stream()
                 .map(CambioClinico::canonico)
                 .collect(Collectors.joining("\n"));
@@ -33,6 +37,8 @@ public record Huella(String hex) {
     }
 
     private static String sha256(String texto) {
+        // SHA-256 evita guardar el payload completo en la llave de idempotencia
+        // y permite detectar si una misma llave fue reutilizada con otro contenido.
         try {
             byte[] resumen = MessageDigest.getInstance("SHA-256").digest(texto.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(resumen);

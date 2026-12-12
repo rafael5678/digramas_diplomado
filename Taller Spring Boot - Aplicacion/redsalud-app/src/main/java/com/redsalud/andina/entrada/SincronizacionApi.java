@@ -39,10 +39,14 @@ public class SincronizacionApi {
     @PostMapping("/sync")
     public ResponseEntity<Object> sincronizar(@RequestHeader HttpHeaders cabeceras,
                                               @RequestBody(required = false) LoteRequest lote) {
+        // El filtro JWT ya validó el Bearer; aquí se transforma esa identidad
+        // autenticada en el actor de negocio usado por las reglas de acceso.
         Actor actor = Identidad.de(acceso, cabeceras);
         // RF-09: solo el MEDICO_RURAL sincroniza, y solo los cambios de su propio centro (AC-01).
         acceso.autorizar(actor, Accion.SINCRONIZAR, ContextoDelRecurso.ninguno().delCentro(actor.centroId()));
         String llave = cabeceras.getFirst("Idempotency-Key");
+        // La llave viaja separada del JSON para que los reintentos del cliente
+        // puedan reconocerse aunque el lote sea enviado nuevamente.
         return SincronizacionHttp.aRespuesta(
                 sincronizarLote.ejecutar(SincronizacionHttp.aSolicitud(llave, actor, lote)));
     }

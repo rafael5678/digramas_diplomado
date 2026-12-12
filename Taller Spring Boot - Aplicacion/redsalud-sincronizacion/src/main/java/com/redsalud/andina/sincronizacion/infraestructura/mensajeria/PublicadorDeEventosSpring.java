@@ -19,6 +19,9 @@ import org.springframework.stereotype.Component;
  * <p>Capa anticorrupción hacia afuera: los demás módulos ven {@code CambioClinicoSincronizado},
  * {@code ValoresEnConflicto} y {@code AccesoClinico}, nunca las clases internas de este módulo. Si un
  * consumidor falla, la excepción sube y el evento queda pendiente para la próxima pasada.</p>
+ *
+ * <p>El dominio solo conoce el puerto {@code PublicadorDeEventos}; por eso este
+ * adaptador puede sustituirse en pruebas sin levantar un broker ni Spring.</p>
  */
 @Component
 public class PublicadorDeEventosSpring implements PublicadorDeEventos {
