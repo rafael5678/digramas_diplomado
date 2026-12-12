@@ -85,11 +85,15 @@
       <div class="grid">
         <div>
           <label for="login-user">Usuario</label>
-          <input id="login-user" value="medico-centro-3">
+          <input id="login-user" value="diegoalejandromallama@gmail.com" autocomplete="username">
         </div>
         <div>
           <label for="login-pass">Contraseña</label>
-          <input id="login-pass" type="password" value="RedSalud2026!">
+          <input id="login-pass" type="password" autocomplete="current-password">
+        </div>
+        <div id="new-password-wrap" hidden>
+          <label for="new-password">Nueva contrasena (solo primer acceso)</label>
+          <input id="new-password" type="password" autocomplete="new-password">
         </div>
         <div style="display:flex;align-items:flex-end;">
           <button id="btn-login" type="button" style="width:100%;text-align:center;">
@@ -151,7 +155,42 @@
     const salida = document.getElementById("salida");
     const estadoJwt = document.getElementById("estado-jwt");
     const valor = (id) => document.getElementById(id).value.trim();
+    const COGNITO_ENDPOINT = "https://cognito-idp.us-east-1.amazonaws.com/";
+    const COGNITO_CLIENT_ID = "5tbbv4riogrihinsb857v139a";
     let tokenJwt = "";
+    let challengeSession = "";
+    let challengeName = "";
+
+    function decodificarJwt(token) {
+      const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      const json = decodeURIComponent(atob(payload).split("").map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join(""));
+      return JSON.parse(json);
+    }
+
+    function mostrarIdentidad(accessToken) {
+      const claims = decodificarJwt(accessToken);
+      const grupos = Array.isArray(claims["cognito:groups"]) ? claims["cognito:groups"] : [];
+      const rol = claims["custom:rol"] || grupos[0] || "";
+      const centro = claims["custom:centro"] || "";
+      document.getElementById("actor").value = claims.sub || "";
+      document.getElementById("rol").value = rol;
+      document.getElementById("centro").value = centro;
+      estadoJwt.textContent = "JWT de Cognito activo para " + (claims.email || claims.sub) + " (" + rol + ", " + centro + ")";
+    }
+
+    async function cognito(target, cuerpo) {
+      const res = await fetch(COGNITO_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-amz-json-1.1",
+          "X-Amz-Target": "AWSCognitoIdentityProviderService." + target
+        },
+        body: JSON.stringify(cuerpo)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error((data.message || data.__type || "Cognito rechazo la solicitud") + " (" + res.status + ")");
+      return data;
+    }
 
     function cabeceras() {
       const h = {
@@ -163,6 +202,10 @@
       };
       if (tokenJwt) {
         h["Authorization"] = "Bearer " + tokenJwt;
+        delete h["X-Actor"];
+        delete h["X-Rol"];
+        delete h["X-Centro"];
+        delete h["X-Red"];
       }
       return h;
     }
@@ -255,6 +298,72 @@
         valor: "Nota tomada sin conexión", versionBase: 0, selladoEn: "2026-11-28T10:00:00Z"
       }] };
       llamar("btn-sync", "Sincronizando cola…", "/api/sync", { method: "POST", headers, body: JSON.stringify(lote) });
+    };
+  </script>
+  <script>
+    // Produccion: el navegador obtiene el Bearer directamente de Cognito.
+    // El endpoint /auth/login queda reservado para el modo local de desarrollo.
+    const loginCognito = document.getElementById("btn-login");
+    document.querySelector("header p").textContent = "Consola protegida con Amazon Cognito para la red de centros rurales.";
+    estadoJwt.textContent = "Sin token Cognito activo. Inicie sesion con un usuario del grupo de usuarios.";
+    loginCognito.onclick = async () => {
+      salida.className = "";
+      salida.textContent = challengeSession ? "Completando cambio de contrasena..." : "Autenticando con Cognito...";
+      try {
+        let data;
+        if (challengeSession) {
+          data = await cognito("RespondToAuthChallenge", {
+            ClientId: COGNITO_CLIENT_ID,
+            ChallengeName: challengeName,
+            Session: challengeSession,
+            ChallengeResponses: { USERNAME: valor("login-user"), NEW_PASSWORD: valor("new-password") }
+          });
+        } else {
+          data = await cognito("InitiateAuth", {
+            AuthFlow: "USER_PASSWORD_AUTH",
+            ClientId: COGNITO_CLIENT_ID,
+            AuthParameters: { USERNAME: valor("login-user"), PASSWORD: valor("login-pass") }
+          });
+        }
+        if (data.ChallengeName) {
+          challengeName = data.ChallengeName;
+          challengeSession = data.Session;
+          document.getElementById("new-password-wrap").hidden = false;
+          document.getElementById("new-password").focus();
+          loginCognito.querySelector("strong").textContent = "Completar cambio de contrasena";
+          estadoJwt.textContent = "Cognito solicita una nueva contrasena para este usuario.";
+          salida.textContent = "Escribe una nueva contrasena y pulsa de nuevo el boton.";
+          return;
+        }
+        tokenJwt = data.AuthenticationResult.AccessToken;
+        challengeSession = "";
+        challengeName = "";
+        document.getElementById("new-password-wrap").hidden = true;
+        loginCognito.querySelector("strong").textContent = "Iniciar sesion";
+        mostrarIdentidad(tokenJwt);
+        salida.className = "ok";
+        salida.textContent = "200 OK - Token Cognito activo. Las operaciones usaran Authorization: Bearer.";
+      } catch (e) {
+        tokenJwt = "";
+        challengeSession = "";
+        challengeName = "";
+        estadoJwt.textContent = "Autenticacion Cognito fallida.";
+        salida.className = "mal";
+        salida.textContent = "Error al autenticar: " + e;
+      }
+    };
+
+    window.cabeceras = function() {
+      const h = { "Content-Type": "application/json" };
+      if (tokenJwt) {
+        h["Authorization"] = "Bearer " + tokenJwt;
+      } else {
+        h["X-Actor"] = valor("actor");
+        h["X-Rol"] = valor("rol");
+        h["X-Centro"] = valor("centro");
+        h["X-Red"] = "red-andina";
+      }
+      return h;
     };
   </script>
 </body>
