@@ -18,8 +18,11 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtDecoders;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -101,15 +104,35 @@ public class SeguridadJwtConfig {
     @Bean
     @ConditionalOnMissingBean(JwtDecoder.class)
     @ConditionalOnProperty(name = "redsalud.seguridad.modo", havingValue = "jwt")
-    JwtDecoder localJwtDecoder(AuthApi authApi,
-                               @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri:}") String jwkSetUri,
-                               @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}") String issuerUri) throws Exception {
-        if (jwkSetUri != null && !jwkSetUri.isBlank()) {
-            return NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
+    JwtDecoder localJwtDecoder(
+            @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri:}") String jwkSetUri,
+            @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}") String issuerUri,
+            @Value("${COGNITO_CLIENT_ID:}") String cognitoClientId) {
+        if ((jwkSetUri == null || jwkSetUri.isBlank()) && (issuerUri == null || issuerUri.isBlank())) {
+            throw new IllegalStateException("En modo jwt se requiere issuer-uri o jwk-set-uri");
         }
-        if (issuerUri != null && !issuerUri.isBlank()) {
-            return JwtDecoders.fromIssuerLocation(issuerUri);
+        if (cognitoClientId == null || cognitoClientId.isBlank()) {
+            throw new IllegalStateException("En modo jwt se requiere COGNITO_CLIENT_ID");
         }
-        return NimbusJwtDecoder.withPublicKey(authApi.publicKey()).build();
+
+        NimbusJwtDecoder decoder = (jwkSetUri != null && !jwkSetUri.isBlank())
+                ? NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build()
+                : NimbusJwtDecoder.withIssuerLocation(issuerUri).build();
+
+        List<OAuth2TokenValidator<Jwt>> validators = new ArrayList<>();
+        validators.add(issuerUri != null && !issuerUri.isBlank()
+                ? JwtValidators.createDefaultWithIssuer(issuerUri)
+                : JwtValidators.createDefault());
+        validators.add(claimValidator("token_use", "access"));
+        validators.add(claimValidator("client_id", cognitoClientId));
+        decoder.setJwtValidator(new org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator<>(validators));
+        return decoder;
+    }
+
+    private static OAuth2TokenValidator<Jwt> claimValidator(String claim, String expected) {
+        return jwt -> expected.equals(jwt.getClaimAsString(claim))
+                ? OAuth2TokenValidatorResult.success()
+                : OAuth2TokenValidatorResult.failure(new OAuth2Error(
+                        "invalid_token", "claim '" + claim + "' no coincide con el valor esperado", null));
     }
 }

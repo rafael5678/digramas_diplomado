@@ -70,6 +70,7 @@ class JwtContratoRealTest {
 
         registry.add("redsalud.seguridad.modo", () -> "jwt");
         registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", () -> jwksUrl);
+        registry.add("COGNITO_CLIENT_ID", () -> "5tvbbv4riogrihinsb857vl39a");
     }
 
     @AfterAll
@@ -144,13 +145,48 @@ class JwtContratoRealTest {
         assertThat(resp.getHeaders().getFirst("X-Data-Freshness")).isNotBlank();
     }
 
+    @Test
+    void tokenQueNoEsAccessResponde401() throws Exception {
+        String token = firmarJwtConClaims(rsaJwk, "esp-10", "ESPECIALISTA", null,
+                "centro-3", "red-andina", 300, "id", "5tvbbv4riogrihinsb857vl39a");
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+
+        ResponseEntity<String> resp = http.exchange(
+                "/api/historial/p-jwt-1", HttpMethod.GET, new HttpEntity<>(headers), String.class);
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void tokenDeOtroClienteResponde401() throws Exception {
+        String token = firmarJwtConClaims(rsaJwk, "esp-10", "ESPECIALISTA", null,
+                "centro-3", "red-andina", 300, "access", "cliente-no-autorizado");
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+
+        ResponseEntity<String> resp = http.exchange(
+                "/api/historial/p-jwt-1", HttpMethod.GET, new HttpEntity<>(headers), String.class);
+
+        assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
     private static String firmarJwt(RSAKey llave, String sub, String customRol, List<String> groups,
                                     String centro, String red, long expSeconds) throws Exception {
+        return firmarJwtConClaims(llave, sub, customRol, groups, centro, red, expSeconds,
+                "access", "5tvbbv4riogrihinsb857vl39a");
+    }
+
+    private static String firmarJwtConClaims(RSAKey llave, String sub, String customRol, List<String> groups,
+                                             String centro, String red, long expSeconds,
+                                             String tokenUse, String clientId) throws Exception {
         Instant ahora = Instant.now();
         JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder()
                 .subject(sub)
                 .issueTime(Date.from(ahora))
                 .expirationTime(Date.from(ahora.plusSeconds(expSeconds)))
+                .claim("token_use", tokenUse)
+                .claim("client_id", clientId)
                 .claim("custom:centro", centro)
                 .claim("custom:red", red);
         if (customRol != null) {
