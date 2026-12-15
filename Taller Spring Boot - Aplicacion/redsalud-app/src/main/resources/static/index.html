@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RedSalud Andina</title>
+  <link rel="icon" href="data:,">
   <style>
     :root {
       --ink: #1c241c;
@@ -81,7 +82,7 @@
   </header>
   <main>
     <section>
-      <h2>Iniciar sesión (JWT)</h2>
+      <h2 id="login-title">Autenticación</h2>
       <div class="grid">
         <div>
           <label for="login-user">Usuario</label>
@@ -92,12 +93,12 @@
         </div>
         <div style="display:flex;align-items:flex-end;">
           <button id="btn-login" type="button" style="width:100%;text-align:center;">
-            <strong>Iniciar sesión</strong>
-            <span>Amazon Cognito</span>
+            <strong id="login-action">Iniciar sesión</strong>
+            <span id="login-provider">Amazon Cognito</span>
           </button>
         </div>
       </div>
-      <p id="estado-jwt" style="margin:10px 0 0;font-size:0.85rem;color:var(--muted);">Sin token JWT activo (usuarios: medico-centro-3, esp-1, gestor-1, auditor-1, pac-1 · clave: RedSalud2026!)</p>
+      <p id="estado-jwt" style="margin:10px 0 0;font-size:0.85rem;color:var(--muted);">Sin sesión de Cognito activa.</p>
     </section>
 
     <section>
@@ -301,9 +302,20 @@
     const PKCE_VERIFIER_KEY = "redsalud.pkce.verifier";
     const PKCE_STATE_KEY = "redsalud.pkce.state";
     const loginCognito = document.getElementById("btn-login");
+    const loginTitle = document.getElementById("login-title");
+    const loginAction = document.getElementById("login-action");
+    const loginProvider = document.getElementById("login-provider");
     document.querySelectorAll('label[for="login-user"], label[for="login-pass"]').forEach((element) => element.remove());
 
     document.querySelector("header p").textContent = "Consola protegida con Amazon Cognito para la red de centros rurales.";
+
+    function actualizarEstadoVisual(activa) {
+      loginTitle.textContent = activa ? "Sesión autenticada" : "Autenticación";
+      loginAction.textContent = activa ? "Cerrar sesión" : "Iniciar sesión";
+      loginProvider.textContent = activa ? "Amazon Cognito · Authorization Code + PKCE" : "Amazon Cognito";
+      loginCognito.setAttribute("aria-label", activa ? "Cerrar sesión" : "Iniciar sesión con Amazon Cognito");
+      estadoJwt.style.color = activa ? "var(--ok, #176b3a)" : "var(--muted)";
+    }
 
     function base64Url(bytes) {
       return btoa(String.fromCharCode(...new Uint8Array(bytes)))
@@ -367,12 +379,24 @@
       sessionStorage.removeItem(PKCE_STATE_KEY);
       history.replaceState({}, document.title, window.location.pathname);
       mostrarIdentidad(tokenJwt);
+      actualizarEstadoVisual(true);
       salida.className = "ok";
       salida.textContent = "200 OK - Sesión Cognito activa mediante Authorization Code + PKCE.";
     }
 
-    loginCognito.onclick = iniciarLogin;
+    loginCognito.onclick = () => {
+      if (tokenJwt) {
+        tokenJwt = "";
+        actualizarEstadoVisual(false);
+        estadoJwt.textContent = "Sesión cerrada.";
+        salida.className = "";
+        salida.textContent = "Inicia sesión con Cognito para continuar.";
+        return;
+      }
+      iniciarLogin();
+    };
     estadoJwt.textContent = "Sin sesión de Cognito activa.";
+    actualizarEstadoVisual(false);
     procesarCallback().catch((error) => {
       tokenJwt = "";
       estadoJwt.textContent = "Autenticación Cognito fallida.";
