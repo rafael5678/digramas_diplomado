@@ -343,6 +343,7 @@
         response_type: "code",
         scope: OAUTH_SCOPE,
         redirect_uri: REDIRECT_URI,
+        prompt: "login",
         state,
         code_challenge: challenge,
         code_challenge_method: "S256"
@@ -387,10 +388,12 @@
     loginCognito.onclick = () => {
       if (tokenJwt) {
         tokenJwt = "";
-        actualizarEstadoVisual(false);
-        estadoJwt.textContent = "Sesión cerrada.";
-        salida.className = "";
-        salida.textContent = "Inicia sesión con Cognito para continuar.";
+        sessionStorage.removeItem(PKCE_VERIFIER_KEY);
+        sessionStorage.removeItem(PKCE_STATE_KEY);
+        const logout = new URL(COGNITO_DOMAIN + "/logout");
+        logout.searchParams.set("client_id", COGNITO_CLIENT_ID);
+        logout.searchParams.set("logout_uri", REDIRECT_URI);
+        window.location.assign(logout.toString());
         return;
       }
       iniciarLogin();
