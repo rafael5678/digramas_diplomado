@@ -32,7 +32,10 @@ final class Identidad {
             // clínicas usamos el correo verificado, que es la identidad de dominio
             // estable y real del profesional. Se conserva sub como fallback para
             // tokens de pruebas que no incluyan email.
-            String actorId = jwt.getClaimAsString("email");
+            String actorId = jwt.getClaimAsString("custom:identidad");
+            if (actorId == null || actorId.isBlank()) {
+                actorId = jwt.getClaimAsString("email");
+            }
             if (actorId == null || actorId.isBlank()) {
                 actorId = jwt.getSubject();
             }
