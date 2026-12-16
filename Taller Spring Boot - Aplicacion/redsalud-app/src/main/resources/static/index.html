@@ -121,6 +121,10 @@
           <input id="paciente" value="p-1">
         </div>
         <div>
+          <label for="especialista">Especialista</label>
+          <input id="especialista" value="jhoan.paredes@campusucc.edu.co">
+        </div>
+        <div>
           <label for="cupo">Cupo</label>
           <input id="cupo" value="cupo-1">
         </div>
@@ -260,7 +264,7 @@
       "btn-reserva",
       "Reservando cupo…",
       "/api/agenda/cupos/" + encodeURIComponent(valor("cupo")) + "/reservas",
-      { method: "POST", headers: cabeceras(), body: JSON.stringify({ pacienteId: valor("paciente") }) }
+      { method: "POST", headers: cabeceras(), body: JSON.stringify({ pacienteId: valor("paciente"), especialistaId: valor("especialista") }) }
     );
 
     document.getElementById("btn-cierre").onclick = () => llamar(

@@ -28,7 +28,14 @@ final class Identidad {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth instanceof JwtAuthenticationToken jwtAuth) {
             Jwt jwt = jwtAuth.getToken();
-            String actorId = jwt.getSubject();
+            // Cognito identifica al usuario con un UUID (sub). Para las relaciones
+            // clínicas usamos el correo verificado, que es la identidad de dominio
+            // estable y real del profesional. Se conserva sub como fallback para
+            // tokens de pruebas que no incluyan email.
+            String actorId = jwt.getClaimAsString("email");
+            if (actorId == null || actorId.isBlank()) {
+                actorId = jwt.getSubject();
+            }
             String rol = primerRol(jwt);
             String centro = jwt.getClaimAsString("custom:centro");
             String red = jwt.getClaimAsString("custom:red");
